@@ -1,0 +1,173 @@
+% !TeX program = lualatex
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[a4paper,margin=2.5cm,headheight=15pt]{geometry}
+\usepackage{fontspec}
+\usepackage[french]{babel}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!50!black,
+  urlcolor=blue!60!black,
+  pdftitle={Compte rendu du TP -- Gestion de location de voitures},
+  pdfauthor={}
+}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\captionsetup{font=small,labelfont=bf,justification=centering}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Gestion de location de voitures}
+\fancyhead[R]{Compte rendu du TP}
+\fancyfoot[C]{\thepage}
+
+% Les captures sont à déposer dans le dossier « captures » sur Overleaf.
+% \detokenize permet de conserver les espaces et les accents des noms de fichiers.
+\newcommand{\capture}[2]{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth,height=0.72\textheight,keepaspectratio]{\detokenize{captures/#1}}
+    \caption{#2}
+  \end{figure}%
+}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{1.8cm}
+  {\Large Compte rendu du travail pratique\par}
+  \vspace{1.2cm}
+  {\Huge\bfseries Application de gestion\par}
+  \vspace{0.25cm}
+  {\Huge\bfseries de location de voitures\par}
+  \vspace{1cm}
+  {\large Analyse, conception et réalisation\par}
+  \vfill
+  \begin{tabular}{rl}
+    \textbf{Réalisé par :} & \rule{8cm}{0.4pt} \\[0.6cm]
+    \textbf{Encadré par :} & \rule{8cm}{0.4pt} \\[0.6cm]
+    \textbf{Établissement :} & \rule{8cm}{0.4pt} \\[0.6cm]
+    \textbf{Année universitaire :} & \rule{8cm}{0.4pt}
+  \end{tabular}
+  \vfill
+  {\large Année universitaire 2026--2027\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+\chapter*{Résumé}
+Ce travail pratique porte sur la conception et la réalisation d'une application web de gestion de location de voitures. L'application réunit un espace client pour rechercher des véhicules et suivre les réservations, ainsi que des fonctions d'administration et de gestion d'agence pour administrer les comptes, les agences, le parc automobile et les opérations. Le projet s'appuie sur un backend Java avec Spring Boot et une interface Angular, reliés à une base de données MySQL. Ce rapport présente le besoin, les choix d'architecture, les modèles de données et les principaux écrans de l'application.
+
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\chapter{Introduction}
+La gestion d'une activité de location nécessite de coordonner les clients, les véhicules, les agences et les réservations. Une application centralisée facilite la consultation des disponibilités, le suivi des locations et l'administration du parc. L'objectif de ce TP est de réaliser une application web qui couvre ces besoins au moyen d'interfaces adaptées aux différents profils d'utilisateurs.
+
+Le code source du projet est disponible sur GitHub : \href{https://github.com/aya-rhouma/gestionLocationVoiture}{\texttt{github.com/aya-rhouma/gestionLocationVoiture}}.
+
+\section{Objectifs}
+Les objectifs fonctionnels sont les suivants :
+\begin{itemize}[leftmargin=*]
+  \item permettre la création d'un compte, la connexion et la gestion des informations du compte ;
+  \item rechercher les véhicules disponibles selon une agence, une période et une catégorie, puis enregistrer une réservation ;
+  \item consulter les réservations du client ;
+  \item permettre aux agents de suivre le parc et les opérations de leur agence ;
+  \item donner à l'administrateur les moyens de gérer les agences et de traiter les demandes d'accès.
+\end{itemize}
+
+\section{Périmètre fonctionnel}
+L'application distingue notamment les profils \texttt{CLIENT}, \texttt{AGENT}, \texttt{ADMIN} et \texttt{GESTIONNAIRE\_FLOTTE}. Les routes de l'interface sont protégées par une authentification et certaines pages sont réservées aux rôles autorisés. Le client dispose de la recherche et de ses réservations ; les agents accèdent aux opérations et aux fonctions liées à leur agence ; l'administrateur gère les demandes de rôles et les agences.
+
+\chapter{Analyse et conception}
+\section{Architecture générale}
+Le système est organisé en deux applications principales :
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Frontend :} application monopage développée avec Angular. Elle fournit les écrans, les formulaires et la navigation selon le profil connecté.
+  \item \textbf{Backend :} API REST développée en Java 17 avec Spring Boot. Les responsabilités sont réparties entre contrôleurs, services, dépôts, entités et objets d'échange (DTO). Spring Security protège les ressources et les jetons JWT portent l'authentification.
+  \item \textbf{Persistance :} MySQL, accédée avec Spring Data JPA et Hibernate. Les relations entre les utilisateurs, agences, véhicules et réservations sont représentées par les entités du domaine.
+\end{itemize}
+En développement local, le frontend est servi sur le port 4200 et l'API sur le port 8081. Les échanges entre les deux passent par HTTP et des données JSON.
+
+\section{Modèle conceptuel des données}
+Le modèle conceptuel représente les objets métier et leurs associations. Un utilisateur peut avoir un profil client ou agent ; une agence accueille des agents et des véhicules. Un client effectue des réservations portant sur un véhicule, avec des agences de départ et de retour. Une réservation peut donner lieu à un contrat, à des paiements et à des options. Les véhicules peuvent également être associés à des opérations de maintenance.
+
+\capture{Location Véhicules -MCD.png}{Modèle conceptuel des données (MCD).}
+
+\section{Modèle logique des données}
+La traduction relationnelle s'appuie sur des clés primaires et étrangères. Les tables principales couvrent les utilisateurs et rôles, les clients et agents, les agences, les catégories, les véhicules et les réservations. Les tables de contrats, paiements, options, lignes d'options, maintenances et tarifs saisonniers complètent le modèle. Les associations plusieurs-à-plusieurs, comme celle entre utilisateurs et rôles, sont matérialisées par une table d'association.
+
+\capture{Location Véhicules -MLD.png}{Modèle logique des données (MLD).}
+
+\section{Diagramme de classes}
+Le diagramme de classes détaille la structure objet implémentée dans le backend. Les entités JPA correspondent aux concepts métier et portent les associations utilisées par la couche de persistance. Les DTO séparent les données exposées par l'API de la représentation interne des entités.
+
+\capture{Location Véhicules -Diagramme de classes.png}{Diagramme de classes de l'application.}
+
+\chapter{Réalisation}
+\section{Technologies utilisées}
+\begin{table}[H]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Partie} & \textbf{Technologies} \\
+\midrule
+Backend & Java 17, Spring Boot, Spring MVC, Spring Data JPA \\
+Sécurité & Spring Security, JWT, validation des données \\
+Frontend & Angular, TypeScript, formulaires réactifs \\
+Base de données & MySQL \\
+Documentation API & Springdoc OpenAPI / Swagger UI \\
+\bottomrule
+\end{tabular}
+\caption{Technologies principales du projet.}
+\end{table}
+
+\section{Authentification et gestion des comptes}
+Les visiteurs peuvent créer un compte ou se connecter. Après authentification, l'application adapte la navigation et l'accès aux pages selon les rôles. Les demandes de rôle sont soumises à l'administrateur pour approbation ; un compte peut également demander un rattachement à une agence. L'utilisateur peut consulter et modifier les informations de son compte.
+
+\capture{welcome Page.png}{Page d'accueil de l'application.}
+\capture{create acc.png}{Formulaire de création d'un compte.}
+\capture{login.png}{Écran de connexion.}
+\capture{modifier compte.png}{Modification des informations du compte.}
+
+\section{Fonctionnalités d'administration}
+L'espace d'administration regroupe le tableau de bord, la gestion des agences et le traitement des demandes de rôles. Ces fonctions permettent de préparer l'organisation des points de location et d'attribuer les accès nécessaires aux utilisateurs.
+
+\capture{dashboard admin.png}{Tableau de bord de l'administrateur.}
+\capture{add agence.png}{Ajout d'une agence.}
+\capture{accepter role admin.png}{Traitement d'une demande de rôle par l'administrateur.}
+\capture{creer agent.png}{Création d'un compte agent.}
+
+\section{Parcours client : recherche et réservation}
+Le client sélectionne une agence, des dates et éventuellement une catégorie afin de rechercher les véhicules disponibles. Le parcours de réservation présente le véhicule retenu et permet de choisir des options complémentaires. Le tarif est simulé côté serveur, puis la réservation et l'acompte déclaré sont enregistrés. Le paiement est présenté en mode démonstration : aucun prestataire bancaire externe n'est configuré. Le client peut ensuite consulter la liste de ses réservations.
+
+\capture{rechercher voiture.png}{Recherche d'un véhicule selon les critères sélectionnés.}
+\capture{liste vehicules client.png}{Résultats de recherche et véhicules disponibles.}
+\capture{reserver voiture.png}{Étape de réservation du véhicule.}
+\capture{liste reservations client.png}{Liste des réservations du client.}
+
+\section{Fonctionnalités d'agence}
+Les écrans destinés aux agents couvrent les véhicules associés à leur activité et le planning du parc. Les pages d'opérations permettent de suivre les étapes liées aux locations. Le contrôle des accès limite ces fonctions aux rôles prévus par l'application.
+
+\capture{planning agence.png}{Planning de l'agence et disponibilité du parc.}
+
+\chapter{Conclusion}
+Ce TP a abouti à une application web de location de voitures articulée autour de la recherche et réservation côté client et de la gestion des comptes, agences et véhicules côté administration et agence. La séparation entre frontend Angular, API REST Spring Boot et persistance MySQL structure le projet et permet de faire évoluer chaque partie. Les diagrammes décrivent les données et les entités, tandis que les captures illustrent les principaux parcours réalisés.
+
+\section*{Perspectives}
+Parmi les évolutions possibles figurent l'intégration d'un prestataire de paiement, l'enrichissement du suivi des contrats et retours, l'ajout d'alertes opérationnelles et la mise en place d'une stratégie de déploiement avec une configuration de production distincte.
+
+\appendix
+\chapter{Compilation et dépôt des captures}
+Sur Overleaf, déposer les seize fichiers image dans un dossier nommé \texttt{captures} à côté de \texttt{rapport\_tp6.tex}. Les noms doivent être conservés exactement, accents, espaces et majuscules compris. Choisir \textbf{LuaLaTeX} comme compilateur afin de prendre en charge les caractères accentués des noms de fichiers et du rapport.
+
+\end{document}
